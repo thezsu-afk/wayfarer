@@ -184,7 +184,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .bub.on{opacity:1;transform:translate(-50%,calc(-100% - 6px)) scale(1)}
 #joy{position:fixed;z-index:5;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;background:radial-gradient(circle,rgba(255,244,226,.05) 40%,rgba(255,244,226,.14));border:1.5px solid rgba(255,244,226,.38);box-shadow:0 0 24px rgba(0,0,0,.15);pointer-events:none;opacity:0;transform:scale(.85);transition:opacity .2s,transform .2s}
 #joy.on{opacity:1;transform:scale(1)}
-#joy.rest{opacity:.55;transform:scale(.92);transition:opacity .3s,transform .3s,left .25s,top .25s}
+body.touch #talk,body.touch #goOn{right:auto;left:16px}
+#joy.rest{opacity:.32;transform:scale(.94);transition:opacity .3s,transform .3s,left .25s,top .25s}
 #joyK{position:absolute;left:50%;top:50%;width:36px;height:36px;border-radius:50%;background:rgba(255,244,226,.42);border:1.5px solid rgba(255,255,255,.6);box-shadow:0 4px 14px rgba(0,0,0,.25);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .srow.one{grid-template-columns:1fr}
 .snote{margin:-2px 0 4px;font-size:12.5px;opacity:.7;text-align:center}
@@ -221,7 +222,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <h2>설정</h2>
   <div class="srow"><button id="bBgm" aria-pressed="true">음악 켬</button><button id="bSfx" aria-pressed="true">효과음 켬</button></div>
   <div class="srow one"><button id="bJoy" aria-pressed="true">조이스틱 켬</button></div>
-  <p class="snote">휴대폰에서 화면 오른쪽 아래를 누른 채 밀면 걸어요.</p>
+  <p class="snote">휴대폰에서 오른쪽 아래의 동그란 조이스틱을 누른 채 밀면 걸어요.</p>
   <button class="again" id="bChar">캐릭터 바꾸기</button>
   <button class="again" id="bMap">장면 선택으로 가기</button>
   <button class="again" id="bHome">처음 화면으로 나가기</button>
@@ -265,6 +266,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #choices button:hover{border-color:var(--acc)}
 </style>
 <button id="talk" hidden>다윗에게 말 걸기</button>
+<div id="shout"></div>
 <div id="joy" hidden><div id="joyK"></div></div>
 <button id="goOn" hidden><i></i>등잔을 따라가기</button>
 <div id="choices" hidden></div>
@@ -981,7 +983,7 @@ function pick(c,st){
  if(AC)pluck(c.open?74:69,AC.currentTime,.07);
 }
 $('sX').onclick=()=>$('sheet').classList.remove('on');
-$('sGo').onclick=()=>{if(!picked||!picked.open)return;phase='dive';pt=0;whoosh(2.4,.28);later(200,()=>think('어, 어어… 빛 속으로 빨려 들어가!',2600));$('sheet').classList.remove('on');$('pins').classList.remove('on');$('maphint').hidden=true;$('tabs').hidden=true;
+$('sGo').onclick=()=>{if(!picked||!picked.open)return;phase='dive';pt=0;diveFx();$('sheet').classList.remove('on');$('pins').classList.remove('on');$('maphint').hidden=true;$('tabs').hidden=true;
  if(AC)[69,74,78,81,86].forEach((m,i)=>pluck(m,AC.currentTime+i*.18,.07))};
 const setSide=s=>{side=s;$('tOT').setAttribute('aria-pressed',s==='ot');$('tNT').setAttribute('aria-pressed',s==='nt')};
 $('tOT').onclick=()=>setSide('ot');$('tNT').onclick=()=>setSide('nt');
@@ -1084,7 +1086,15 @@ $('mBack').onclick=()=>{$('modes').classList.add('hide');phase='create';cstep=1;
 function createView(){createView0();camT.sub(lookT).multiplyScalar(rmZoom).add(lookT)}
 function createView0(){const cl=STEPS[cstep]&&STEPS[cstep].close;if(rcam.aspect<1){cl?(camT.set(2.7,1.95,2.95),lookT.set(2.7,1.38,1.3)):(camT.set(2.7,1.7,5.0),lookT.set(2.7,.4,1.3))}else{cl?(camT.set(2.4,1.8,2.75),lookT.set(2.38,1.66,1.3)):(camT.set(2.0,1.45,3.9),lookT.set(2.0,1.0,1.3))}}
 function nextStory(){return CHS.filter(c=>c.open&&c.n>prog).sort((a,b)=>a.n-b.n)[0]||null}
+let diveFirst=false;
+function shout(t,ms,big){const el=$('shout');el.textContent=t;el.classList.toggle('big',!!big);el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),ms)}
+function diveFx(){const first=!LS.get('mal_dived',false);LS.set('mal_dived',true);diveFirst=first;rmMode='pull';
+ if(roomMe&&roomMe.face)drawAvatarFace(roomMe.face.fd,Object.assign({},look,{eyes:3,mouth:3}));
+ rumble(4.4);later(100,()=>think(first?'어…? 책이 왜 이렇게 빛나…?':'또…? 책이 빛나고 있어!',1500));
+ later(1100,()=>shout(first?'어, 어어…?! 몸이 당겨져…!':'잠깐, 마음의 준비가…!',1100));
+ later(2100,()=>{whoosh(2.8,.42);boom(.35);shout(first?'으아아아아아——!!':'으아아아——!!',2200,1)})}
 function enterScene(c,direct){
+ if(roomMe){roomMe.g.scale.setScalar(1);roomMe.g.rotation.x=0;rmMode='show';if(roomMe.face)roomMe.face.draw()}rcam.fov=45;rcam.updateProjectionMatrix();
  cur=c.id;curC=c;stage=c.id==='creation'?'creation':c.id==='noah'?'noah':c.id==='abraham'?'abraham':c.id==='joseph'?'joseph':'field';
  if(stage==='creation')prepCreation();else if(stage==='noah')prepNoah();else if(stage==='abraham')prepAbraham();else if(stage==='joseph')prepJoseph();else prepField();
  setMood(stage==='creation'?'dark':stage==='noah'?'noah':stage==='abraham'?'desert':stage==='joseph'?'canaan':'field');
@@ -1123,14 +1133,24 @@ function roomStep(dt){
   if(pt>3.3){phase='map';$('pins').classList.add('on');$('maphint').hidden=false;segs($('maphint'),gmode==='story'?'스토리 모드 · 이야기의 순서대로 걸어가요':'가 보고 싶은 장면을 골라 보세요');later(400,()=>{shimmer();think('지도…? 처음 보는 곳인데, 왠지 낯설지 않아.',3200)});if(gmode==='story')later(3600,()=>{const c=nextStory()||CHS[0];setSide(c.pg);pick(c,1)});if(AC)[62,66,69,74].forEach((m,i)=>pluck(m,AC.currentTime+i*.22,.06))}}
  else if(phase==='map'){mapView();gl=1;const nar=rcam.aspect<.9;if($('tabs').hidden===nar)$('tabs').hidden=!nar;
   for(const c of CHS){pv.copy(c.w).project(rcam);const l=(pv.x+1)/2*innerWidth,t=(1-pv.y)/2*innerHeight;c.el.style.left=l+'px';c.el.style.top=t+'px';c.el.style.visibility=(l<-20||l>innerWidth+20)?'hidden':'visible'}}
- else if(phase==='dive'){camT.copy(picked.w).add(new V(0,.32,.12));lookT.copy(picked.w);gl=1+smooth(0,1.6,pt)*2.5;
-  if(pt>.7&&!flashOn){flashOn=true;$('flash').classList.add('on')}
-  if(pt>2.3)enterScene(picked)}
+ else if(phase==='dive'){const B=picked.w;gl=1+smooth(0,3.4,pt)*2.5;
+  const q=smooth(1.9,3.7,pt),sc=1-.94*Math.pow(q,1.3),dr=.07*smooth(.6,1.9,pt);
+  const from=new V(RMP.x+(B.x-RMP.x)*dr,0,RMP.z+(B.z-RMP.z)*dr),av=from.clone().lerp(B,q);av.y=q*(B.y-.05)+Math.sin(q*Math.PI)*.9;
+  const away=Math.atan2(rcam.position.x-av.x,rcam.position.z-av.z);
+  pose(roomMe,av,away+(q>0?Math.sin(rt*9)*.4*q+q*q*9:0),q>0?1:0,rt*(q>0?22:0),0);roomMe.g.scale.setScalar(sc);
+  const st=smooth(.15,.6,pt);roomMe.g.rotation.x=-.25*st-(q>0?.35:0)+Math.sin(rt*30)*.02*st;
+  const fl=Math.sin(rt*16);roomMe.arms[0].rotation.set(-2.2*st+fl*.5*q,0,.4+fl*.3*q);roomMe.arms[1].rotation.set(-2.2*st-fl*.5*q,0,-.4-fl*.3*q);
+  if(roomMe.legs&&q>0)roomMe.legs.forEach((l,i)=>l.rotation.x=Math.sin(rt*20+i*3)*.7);
+  camT.copy(av).add(new V(-.65,0,.76).multiplyScalar(2.5*Math.max(.32,sc))).add(new V(0,.9*Math.max(.4,sc)+.3,0));lookT.copy(av).add(new V(0,.9*sc,0)).lerp(B,.25+.5*q);
+  rcam.fov=45+22*q;rcam.updateProjectionMatrix();
+  if(pt>3.6&&!flashOn){flashOn=true;$('flash').classList.add('on')}
+  if(pt>4.7)enterScene(picked)}
  mL.material.emissiveIntensity=mR.material.emissiveIntensity=.2*gl;bookL.intensity=.9*gl;spk.m.opacity=.85*Math.min(gl,1);
  const b=book.position;
  sd.forEach((s,i)=>{const y=(s.y+rt*s.v)%1.2;spk.p[i*3]=b.x+s.x+Math.sin(rt*.7+s.ph)*.05;spk.p[i*3+1]=b.y+.2+y;spk.p[i*3+2]=b.z+s.z+Math.cos(rt*.6+s.ph)*.05});spk.g.attributes.position.needsUpdate=true;
  dd.forEach((s,i)=>{dst.p[i*3]=s.x+Math.sin(rt*.2+s.ph)*.3;dst.p[i*3+1]=.9+((s.y-.9+rt*s.v)%2.1);dst.p[i*3+2]=s.z+Math.cos(rt*.17+s.ph)*.3});dst.g.attributes.position.needsUpdate=true;
- const k=1-Math.exp(-dt*(phase==='dive'?2.2:1.8));rcam.position.lerp(camT,k);rlook.lerp(lookT,k);rcam.lookAt(rlook);
+ const k=1-Math.exp(-dt*(phase==='dive'?3.2:1.8));rcam.position.lerp(camT,k);rlook.lerp(lookT,k);rcam.lookAt(rlook);
+ if(phase==='dive'){const a=.006+.03*smooth(1,3.4,pt);rcam.position.x+=(Math.random()-.5)*a;rcam.position.y+=(Math.random()-.5)*a;rcam.lookAt(rlook)}
 }
 
 /* ---------- David (companion) ---------- */
@@ -1376,16 +1396,25 @@ function moveGuide(to,d){guideFree=false;const a=guide.position.clone();return t
 
 async function creationScript(){
  numTo(spirit.material,'opacity',.35,4);numTo(mist.m,'opacity',.5,3);
+ if(diveFirst){diveFirst=false;think('으윽… 방금 그건 대체 뭐였지?! 설마… 책 속으로 빨려 들어온 거야?',4000);await wait(4.4)}
  think('…여기가 어디지? 너무 깜깜해.',3600);await wait(4);think('아무것도 보이지 않아. 그런데… 이상하게 무섭지는 않아.',4200);await wait(4.6);
  think('어? 손에… 작은 등잔이 들려 있어. 방 책상 위에 있던 그 등잔이랑 닮았네.',4800);await wait(5.2);
  say('태초에 하나님이 하늘과 땅을 창조하셨어요.',5000,'창세기 1:1');await wait(5.5);
+ think('…이건 무슨 소리지? 어디서 많이 들어 본 소리인데…?',4200);await wait(4.6);
  say('땅은 아직 형체가 없이 텅 비어 있었고, 깊은 물 위에는 어둠이 덮여 있었어요. 하나님의 영은 그 물 위를 움직이고 계셨어요.',7500,'창세기 1:2');await wait(7.8);
  guide.position.set(P2.x,P2.y+1,P2.z-6);guide.visible=true;guideFree=true;guideHold=true;chime();
- say(`${NAME()}님, 들리나요? 겁내지 않아도 괜찮아요. 먼저 움직이는 법을 알려 줄게요.`,5200,VOICE);await wait(5.4);
+ say(`${NAME()}님, 들리나요? 겁내지 않아도 괜찮아요. 나는 당신의 길을 비추는 빛이에요.`,5200,VOICE);await wait(5.4);
+ i=await ask('방금 그 목소리는… 뭐였어요?',['방금 그 목소리는 뭐예요?','어디서 들어 본 것 같아요.'],`${NAME()}의 마음`);
+ if(i){say('그럴 거예요. 그 목소리는 아주 오래전부터 수많은 사람의 길을 비춰 왔으니까요.',5200,VOICE);await wait(5.4)}
+ say('그건 이 세상을 처음 지은 목소리예요. 그 목소리가 ‘있으라’ 하면, 정말로 생겨났어요.',6000,VOICE);await wait(6.2);
+ say('그리고 어둠 속을 걷는 사람의 발을 비추는 등불이기도 하죠. 당신 손에 들린 그 작은 등잔처럼요.',6200,VOICE);await wait(6.4);
+ say('자막 옆에 작은 책이 보이면, 그 목소리가 들려오는 거예요. 잘 들어 보세요. 그 목소리를 따라가면 길을 잃지 않아요.',6600,VOICE);await wait(6.8);
+ think('세상을 지은 목소리… 그리고 등불…? 이 등잔이…?',4000);await wait(4.4);
+ say('자, 먼저 움직이는 법을 알려 줄게요.',3400,VOICE);await wait(3.6);
  /* tutorial */
  cyawAcc=0;tut('화면을 손가락이나 마우스로 좌우로 끌어 보세요 · 키보드는 Q / E');say('주위를 한번 둘러볼까요? 화면을 옆으로 끌어 보세요.',60000,VOICE);
  await cond(()=>cyawAcc>1.4);click();say('잘했어요! 이렇게 둘러볼 수 있어요.',2800,VOICE);await wait(3);
- moveAcc=0;tut(matchMedia('(pointer:coarse)').matches?'오른쪽 아래를 누른 채 밀어 보세요 · 가고 싶은 곳을 눌러도 돼요':'가고 싶은 쪽을 눌러 보세요 · 키보드는 W A S D 또는 방향키');say('이번엔 움직여 볼까요? 가고 싶은 곳을 눌러 보세요.',60000,VOICE);
+ moveAcc=0;tut(matchMedia('(pointer:coarse)').matches?'오른쪽 아래 동그라미를 누른 채 밀어 보세요 · 화면을 끌면 둘러볼 수 있어요':'가고 싶은 쪽을 눌러 보세요 · 키보드는 W A S D 또는 방향키');say('이번엔 움직여 볼까요? 가고 싶은 곳을 눌러 보세요.',60000,VOICE);
  await cond(()=>moveAcc>14);click();say('좋아요, 아주 잘하고 있어요!',2800,VOICE);await wait(3);
  tut('높이는 빛이 알아서 맞춰 줘요');say('높이는 제가 맞춰 줄게요. 자, 이제 이 빛을 따라가 볼까요?',4500,VOICE);await wait(3.5);tut('길을 잃었을 땐 빛을 따라가세요');await wait(3.5);tut('');
  await reach(new V(0,40,110));
@@ -2750,21 +2779,21 @@ const JOY={on:LS.get('mal_joy',true),id:null,x0:0,y0:0,f:0,r:0,m:0,live:false};
 function joySp(){return JOY.m>0?.38+.62*JOY.m:1}
 function joyOK(){if(!JOY.on||talking||!$('choices').hidden||!$('setP').hidden)return false;
  if(stage==='field')return mode==='play';if(stage==='creation')return cOn;if(stage==='noah')return nOn&&!stormCam;if(stage==='abraham')return aOn&&aCount<0;if(stage==='joseph')return jOn;return false}
-function joyShow(x,y){const j=$('joy');j.classList.remove('rest');j.style.left=x+'px';j.style.top=y+'px';j.hidden=false;void j.offsetWidth;j.classList.add('on');$('joyK').style.transform='translate(-50%,-50%)'}
-function joyEnd(){JOY.id=null;JOY.f=JOY.r=JOY.m=0;JOY.live=false;$('joyK').style.transform='translate(-50%,-50%)'}
-const JOY_TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
-function joyLoop(){const j=$('joy');if(!JOY.live&&j.classList.contains('on')){j.classList.remove('on');setTimeout(()=>{if(!JOY.live)j.hidden=true},220)}
+const JOY_TOUCH=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;if(JOY_TOUCH)document.body.classList.add('touch');
+function joyHome(){return{x:innerWidth-Math.max(78,innerWidth*.17),y:innerHeight-Math.max(196,innerHeight*.24)}}
+function joyEnd(){JOY.id=null;JOY.f=JOY.r=JOY.m=0;JOY.live=false;$('joyK').style.transform='translate(-50%,-50%)';$('joy').classList.add('rest')}
+function joyLoop(){const j=$('joy');let ok=false;try{ok=JOY_TOUCH&&joyOK()}catch(_){}
+ if(ok||JOY.id!==null){const h=joyHome();j.style.left=h.x+'px';j.style.top=h.y+'px';if(j.hidden){j.hidden=false;void j.offsetWidth}j.classList.add('on');if(JOY.id===null)j.classList.add('rest')}
+ else if(!j.hidden){j.classList.remove('on');j.hidden=true;if(JOY.id!==null)joyEnd()}
  requestAnimationFrame(joyLoop)}
 requestAnimationFrame(joyLoop);
-cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||JOY.id!==null)return;if(e.clientX<innerWidth*.5||e.clientY<innerHeight*.35||!joyOK())return;
- JOY.id=e.pointerId;JOY.x0=e.clientX;JOY.y0=e.clientY;JOY.live=false},true);
-cv.addEventListener('pointermove',e=>{if(e.pointerId!==JOY.id)return;const R=40;let dx=e.clientX-JOY.x0,dy=e.clientY-JOY.y0;const L=Math.hypot(dx,dy);
- if(!JOY.live&&L>9){JOY.live=true;joyShow(JOY.x0,JOY.y0);if(typeof ptrs!=='undefined')ptrs.delete(e.pointerId);down=null}
- if(!JOY.live)return;e.stopImmediatePropagation();
- if(!joyOK()){JOY.f=JOY.r=JOY.m=0;return}
- const k=L>R?R/L:1;dx*=k;dy*=k;$('joyK').style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
- const m=Math.min(1,L/R);if(m<.18){JOY.f=JOY.r=JOY.m=0;return}JOY.m=m;JOY.f=-dy/R;JOY.r=dx/R},true);
-const joyUp=e=>{if(e.pointerId!==JOY.id)return;const live=JOY.live;joyEnd();if(live){e.stopImmediatePropagation();down=null;if(typeof ptrs!=='undefined')ptrs.delete(e.pointerId)}};
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||JOY.id!==null||!JOY_TOUCH||!joyOK())return;const h=joyHome();if(Math.hypot(e.clientX-h.x,e.clientY-h.y)>66)return;
+ JOY.id=e.pointerId;JOY.x0=h.x;JOY.y0=h.y;JOY.live=true;$('joy').classList.remove('rest');e.stopImmediatePropagation();try{cv.setPointerCapture(e.pointerId)}catch(_){};joyMove(e)},true);
+function joyMove(e){const R=40;let dx=e.clientX-JOY.x0,dy=e.clientY-JOY.y0;const L=Math.hypot(dx,dy),k=L>R?R/L:1;
+ $('joyK').style.transform=`translate(calc(-50% + ${dx*k}px),calc(-50% + ${dy*k}px))`;
+ if(!joyOK()){JOY.f=JOY.r=JOY.m=0;return}const m=Math.min(1,L/R);if(m<.2){JOY.f=JOY.r=JOY.m=0;return}JOY.m=m;JOY.f=-dy/Math.max(L,R);JOY.r=dx/Math.max(L,R)}
+cv.addEventListener('pointermove',e=>{if(e.pointerId!==JOY.id)return;e.stopImmediatePropagation();joyMove(e)},true);
+const joyUp=e=>{if(e.pointerId!==JOY.id)return;joyEnd();e.stopImmediatePropagation()};
 cv.addEventListener('pointerup',joyUp,true);cv.addEventListener('pointercancel',joyUp,true);
 function updJoy(){const b=$('bJoy');if(!b)return;b.setAttribute('aria-pressed',JOY.on);b.textContent=JOY.on?'조이스틱 켬':'조이스틱 끔'}
 $('bJoy').onclick=()=>{JOY.on=!JOY.on;LS.set('mal_joy',JOY.on);if(!JOY.on)joyEnd();updJoy()};updJoy();
@@ -2891,5 +2920,115 @@ applyTime(T);step();
 main();
 }
 </script>
+<style>
+/* shout while being pulled into the book */
+#shout{position:fixed;left:0;right:0;top:28%;padding:0 16px;text-align:center;z-index:21;pointer-events:none;font-family:var(--fT);font-weight:700;font-size:20px;color:#4a2a10;text-shadow:0 0 10px #fff6dc,0 0 24px #ffd890;opacity:0;transform:scale(.8);transition:opacity .25s,transform .25s}
+#shout.on{opacity:1;transform:scale(1);animation:shk .09s linear infinite}
+#shout.big{font-size:clamp(30px,8.5vw,46px)}
+@keyframes shk{0%{translate:1px -1px}25%{translate:-2px 1px}50%{translate:2px 2px}75%{translate:-1px -2px}100%{translate:1px 1px}}
+/* compact UI */
+html,body{font-size:14.5px}
+button{min-height:38px;padding:8px 20px}
+.card h1{font-size:clamp(34px,7vw,48px)}
+.card p{font-size:15px;margin-bottom:14px}
+.go{font-size:15px}
+.tag,.hint{font-size:12px!important}
+.sheet{padding:16px 18px}
+.sheet h3{font-size:23px}
+.sheet .who{font-size:13.5px;margin-bottom:8px}
+.panel{padding:18px 18px 24px}
+.panel h2{font-size:24px}
+.panel h4{font-size:12.5px;margin:14px 0 6px}
+.panel label{font-size:12.5px;margin:12px 0 5px}
+.panel input{font-size:16px;padding:8px 12px;border-radius:10px}
+.chip{min-height:34px;padding:5px 12px;font-size:13.5px}
+.sw{width:36px;height:36px;min-height:36px}
+.mode{padding:13px 16px;border-radius:15px}
+.mode b{font-size:18px}
+#rotUI span{font-size:12.5px;padding:6px 12px}
+#rotUI button{font-size:13px;min-height:34px;padding:6px 14px}
+.panel p{font-size:14px}
+.panel .go{min-height:42px}
+#narr p{font-size:clamp(17px,3vw,23px)}
+.pill{font-size:12.5px;padding:6px 12px}
+#aud button{font-size:12.5px;padding:6px 12px}
+#say{padding:11px 16px 12px;border-radius:15px}
+#who{font-size:13px}
+#line{font-size:15.5px;line-height:1.45}
+.face{width:46px;height:46px}
+@media (max-width:520px){.face{width:38px;height:38px}#say.hf,#choices .qt.hf{gap:10px}}
+#choices{gap:6px}
+#choices .qt{font-size:15.5px;padding:11px 15px;border-radius:14px}
+#choices button{font-size:14.5px;padding:9px 15px;border-radius:12px;min-height:36px}
+.ntag{font-size:11px;padding:2px 8px}
+.bub{font-size:12.5px;padding:5px 10px;max-width:170px;border-radius:12px}
+#talk,#goOn{font-size:13.5px;min-height:36px;padding:7px 16px}
+#gear{width:38px;height:38px;min-height:38px}
+.setbox{padding:18px;gap:8px}
+.setbox h2{font-size:22px}
+#tut,#lost{font-size:13px;padding:8px 15px}
+#quest{font-size:13px}
+#dayCard{font-size:clamp(30px,6vw,46px)}
+.verse{font-size:clamp(22px,4.6vw,32px)!important}
+.end h2{font-size:clamp(28px,6vw,40px)}
+.pin span{font-size:12px}
+.pin.next span{font-size:13.5px}
+</style>
+<style>
+/* compact UI v2: smaller text everywhere, no step indicator */
+#dots,#stepN{display:none!important}
+html,body{font-size:13.5px}
+button{min-height:34px;padding:7px 18px;font-size:13.5px}
+.card h1{font-size:clamp(30px,6vw,40px)}
+.card p{font-size:13.5px;margin-bottom:12px}
+.go{font-size:14px}
+.tag,.hint{font-size:11.5px!important}
+.sheet{padding:14px 16px}
+.sheet h3{font-size:19px}
+.sheet .who{font-size:12.5px;margin-bottom:6px}
+.sheet p{font-size:13px}
+.panel{padding:14px 16px 20px}
+.panel h2{font-size:19px;margin-bottom:2px}
+.panel p{font-size:12.5px;margin:0 0 4px}
+.panel h4{font-size:11.5px;margin:10px 0 5px}
+.panel label{font-size:11.5px;margin:10px 0 4px}
+.panel input{font-size:16px;padding:7px 11px}
+.chip{min-height:30px;padding:4px 10px;font-size:12.5px}
+.sw{width:30px;height:30px;min-height:30px}
+.mode{padding:11px 14px;gap:3px}
+.mode b{font-size:16px}
+.mode span,.mode small{font-size:12px}
+#rotUI span{font-size:11.5px;padding:5px 10px}
+#rotUI button{font-size:12px;min-height:30px;padding:5px 12px}
+#narr p{font-size:clamp(15px,2.6vw,20px)}
+#narr small{font-size:11.5px}
+.pill,#aud button{font-size:11.5px;padding:5px 10px}
+#say{padding:9px 14px 10px;border-radius:13px}
+#who{font-size:12px}
+#line{font-size:14px;line-height:1.45}
+.face{width:40px;height:40px}
+@media (max-width:520px){.face{width:34px;height:34px}}
+#choices .qt{font-size:14px;padding:9px 13px}
+#choices button{font-size:13px;padding:7px 13px;min-height:32px}
+.ntag{font-size:10.5px;padding:2px 7px}
+.bub{font-size:11.5px;padding:4px 9px;max-width:150px}
+#talk,#goOn{font-size:12.5px;min-height:32px;padding:6px 14px}
+#gear{width:34px;height:34px;min-height:34px}
+.setbox{padding:16px;gap:7px}
+.setbox h2{font-size:19px}
+.snote{font-size:11.5px}
+#tut,#lost{font-size:12px;padding:6px 13px}
+#quest{font-size:12px}
+#quest small{font-size:11px}
+#dayCard{font-size:clamp(26px,5vw,38px)}
+.verse{font-size:clamp(19px,4vw,27px)!important}
+.end h2{font-size:clamp(24px,5vw,34px)}
+.pin span{font-size:11px}
+.pin.next span{font-size:12.5px}
+.pin.q span{font-size:15px}
+#maphint{font-size:12px}
+#shout{font-size:17px}
+#shout.big{font-size:clamp(26px,7.5vw,40px)}
+</style>
 </body>
 </html>
