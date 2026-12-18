@@ -271,7 +271,7 @@ body.touch #talk,body.touch #goOn{right:auto;left:16px}
 <button id="goOn" hidden><i></i>등잔을 따라가기</button>
 <div id="choices" hidden></div>
 <div id="flash"></div>
-<div id="say"><div id="face" class="face" hidden></div><div class="tx"><span id="who">다윗</span><p id="line"></p></div></div>
+<div id="say"><span class="skipI" aria-hidden="true"><svg viewBox="0 0 16 12" width="15" height="11"><path d="M2 1.5 6.5 6 2 10.5M8.5 1.5 13 6l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div id="face" class="face" hidden></div><div class="tx"><span id="who">다윗</span><p id="line"></p></div></div>
 <div class="ov hide end" id="end">
   <div class="card">
     <p class="tag" id="eTag"></p>
@@ -827,7 +827,7 @@ let mode='intro',T=.04,Tt=.04,penned=0,allAt=0,clock=0,sayT=null,flags={},fireAm
 function segs(el,t){el.textContent='';String(t||'').split(' · ').forEach(x=>{const e=document.createElement('span');e.className='sg';e.textContent=x;el.append(e)})}
 let lastSay=0,davidKnown=false;const DV=()=>davidKnown?'다윗':'이름 모를 목동';
 function think(t,ms){say(t,ms||4500,`${NAME()}의 마음`,1)}
-function say(txt,ms,who,th){lastSay=performance.now();$('say').classList.toggle('hf',putFace($('face'),who||DV()));$('say').classList.toggle('th',!!th);segs($('who'),who||DV());$('line').textContent=txt;$('say').classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>$('say').classList.remove('on'),ms||5500)}
+function say(txt,ms,who,th){lastSay=performance.now();sayInfo={end:lastSay+(ms||5500),long:(ms||5500)>20000};$('say').classList.toggle('nsk',sayInfo.long);$('say').classList.toggle('hf',putFace($('face'),who||DV()));$('say').classList.toggle('th',!!th);segs($('who'),who||DV());$('line').textContent=txt;$('say').classList.add('on');clearTimeout(sayT);sayT=setTimeout(()=>$('say').classList.remove('on'),ms||5500)}
 const later=(ms,f)=>setTimeout(f,ms);
 
 $('go').onclick=()=>{
@@ -1079,7 +1079,7 @@ $('done').onclick=()=>{
  if(AC)pluck(74,AC.currentTime,.05);
  if(cstep<STEPS.length-1){cstep++;renderStep();return}
  $('creator').hidden=true;phase='modes';showModes()};
-function startBook(m){if(m==='fresh'){prog=-1;m='story'}gmode=m;$('modes').classList.add('hide');phase='opening';pt=0;rustle();thud();later(900,()=>think(bookOpen||DONE.size?'책이 또 빛나고 있어…':'이 책… 왜 빛이 나는 거지?',3400))}
+function startBook(m){if(m==='fresh'){prog=-1;m='story'}gmode=m;$('modes').classList.add('hide');phase='opening';pt=0;rustle();thud();later(900,()=>think(LS.get('mal_dived',false)||DONE.size?'책이 또 빛나고 있어…':'이 책… 왜 빛이 나는 거지?',3400))}
 $('mCont').onclick=()=>startBook('story');$('mStory').onclick=()=>startBook('fresh');$('mChap').onclick=()=>startBook('chapter');
 function showModes(){$('mHello').textContent=`${NAME()}님, 반가워요`;$('mCont').hidden=!(prog>=0&&nextStory());$('modes').classList.remove('hide')}
 $('mBack').onclick=()=>{$('modes').classList.add('hide');phase='create';cstep=1;renderStep();$('creator').hidden=false};
@@ -1200,6 +1200,7 @@ async function openTalk(){
  else if(i===list.length){const s=sheep.filter(s=>s.mode==='wander').sort((a,b)=>Math.hypot(a.p.x-P.x,a.p.z-P.z)-Math.hypot(b.p.x-P.x,b.p.z-P.z))[0];
   if(s){say('저기, 하트가 뜬 녀석 보이지? 같이 데려오자.',5000);[0,700,1400,2100].forEach(t=>later(t,()=>heart(s.p)))}else say('남은 양들은 벌써 따라오고 있어. 우리로 데려가자!',5000)}
 }
+$('say').addEventListener('click',e=>{e.stopPropagation();skipSay()});
 $('goOn').onclick=()=>{if(stayRes){const r=stayRes;stayRes=null;r()}};
 $('talk').onclick=()=>npcPick?gTalk(npcPick):stage==='creation'?cTalk():stage==='noah'?nTalk():stage==='abraham'?aTalk():stage==='joseph'?jTalk():openTalk();
 
@@ -1378,7 +1379,9 @@ function prepCreation(){if(me2)rmAv(me2,CS);me2=makeModern(look,CS);addLamp(me2)
   me2.cape={geo,base,mat,pp,pd,sg,sm,mesh:cp,k:1}}
  $('cnt').hidden=true;ccam.position.set(P2.x,P2.y+3,P2.z+12);clook.copy(P2)}
 const tws=[];function tween(d,f){return new Promise(r=>tws.push({t:0,d,f,r}))}
-const wait=s=>tween(s,()=>{});
+let sayInfo={end:0,long:false};
+const wait=s=>{const rem=(sayInfo.end-performance.now())/1000;const w={t:0,d:s,f:()=>{},r:null,sk:!sayInfo.long&&rem>.3&&s>=.3&&s<=rem+1.2};return new Promise(r=>{w.r=r;tws.push(w)})};
+function skipSay(){if(talking||!$('say').classList.contains('on'))return;let n=0;for(const w of tws)if(w.sk&&w.t<w.d){w.t=w.d;n++}if(!n)return;clearTimeout(sayT);sayInfo.end=0;$('say').classList.remove('on');try{click()}catch(_){}}
 function reach(p,r){guide.visible=true;guideFree=true;guideHold=false;if(cWalk){guide.position.copy(p);gk=0}else if(gk<.1){guide.position.set(P2.x+Math.sin(cAng)*6,P2.y+1.5,P2.z+Math.cos(cAng)*6)}return new Promise(res=>{goal={p,r:r||5,res}})}
 let gk=1,guideHold=false;const CCOL=[];
 function colTo(c,to,d){const a=c.clone(),b=C(to);return tween(d,k=>c.copy(a).lerp(b,k))}
@@ -1404,8 +1407,8 @@ async function creationScript(){
  say('땅은 아직 형체가 없이 텅 비어 있었고, 깊은 물 위에는 어둠이 덮여 있었어요. 하나님의 영은 그 물 위를 움직이고 계셨어요.',7500,'창세기 1:2');await wait(7.8);
  guide.position.set(P2.x,P2.y+1,P2.z-6);guide.visible=true;guideFree=true;guideHold=true;chime();
  say(`${NAME()}님, 들리나요? 겁내지 않아도 괜찮아요. 나는 당신의 길을 비추는 빛이에요.`,5200,VOICE);await wait(5.4);
- i=await ask('방금 그 목소리는… 뭐였어요?',['방금 그 목소리는 뭐예요?','어디서 들어 본 것 같아요.'],`${NAME()}의 마음`);
- if(i){say('그럴 거예요. 그 목소리는 아주 오래전부터 수많은 사람의 길을 비춰 왔으니까요.',5200,VOICE);await wait(5.4)}
+ const vq=await ask('방금 그 목소리는… 뭐였어요?',['방금 그 목소리는 뭐예요?','어디서 들어 본 것 같아요.'],`${NAME()}의 마음`);
+ if(vq){say('그럴 거예요. 그 목소리는 아주 오래전부터 수많은 사람의 길을 비춰 왔으니까요.',5200,VOICE);await wait(5.4)}
  say('그건 이 세상을 처음 지은 목소리예요. 그 목소리가 ‘있으라’ 하면, 정말로 생겨났어요.',6000,VOICE);await wait(6.2);
  say('그리고 어둠 속을 걷는 사람의 발을 비추는 등불이기도 하죠. 당신 손에 들린 그 작은 등잔처럼요.',6200,VOICE);await wait(6.4);
  say('자막 옆에 작은 책이 보이면, 그 목소리가 들려오는 거예요. 잘 들어 보세요. 그 목소리를 따라가면 길을 잃지 않아요.',6600,VOICE);await wait(6.8);
@@ -3029,6 +3032,26 @@ button{min-height:34px;padding:7px 18px;font-size:13.5px}
 #maphint{font-size:12px}
 #shout{font-size:17px}
 #shout.big{font-size:clamp(26px,7.5vw,40px)}
+</style>
+<style>
+/* taps on the subtitle box stay in the subtitle box */
+#say.on,#choices,#tut,#quest,#lost{pointer-events:auto;touch-action:manipulation}
+</style>
+<style>
+#say{cursor:pointer}
+#say .skipI{position:absolute;top:7px;right:10px;color:var(--acc);opacity:.6;line-height:0;animation:skp 1.6s ease-in-out infinite}
+#say.nsk .skipI{display:none}
+#say .tx{padding-right:14px}
+@keyframes skp{50%{transform:translateX(2px);opacity:.9}}
+</style>
+<style>
+/* subtitles back to the original, easy-to-read size */
+#say{padding:14px 20px 16px;border-radius:18px}
+#who{font-size:15px}
+#line{font-size:18px;line-height:1.5}
+#say .face{width:58px;height:58px}
+@media (max-width:520px){#say .face{width:46px;height:46px}#say.hf{gap:12px}}
+#say .skipI{top:8px;right:12px}
 </style>
 </body>
 </html>
